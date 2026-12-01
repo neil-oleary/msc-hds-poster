@@ -1,0 +1,24 @@
+title: University of Galway Poster
+author: University of Galway
+version: 1.0.0
+quarto-required: ">=1.6.0"
+contributes:
+  formats:
+    typst:
+      template-partials:
+        - typst-template.typ
+        - typst-show.typ
+      filters:
+        - poster.lua
+      font-paths:
+        - fonts
+      papersize: a1
+      citeproc: true
+      fig-format: png
+      fig-dpi: 300
+      fig-width: 10
+      fig-height: 6
+      execute:
+        echo: false
+        warning: false
+        message: false

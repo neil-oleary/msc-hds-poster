@@ -1,0 +1,193 @@
+---
+title: "Predicting diabetes from simple health measures"
+subtitle: "Project - MSc Health Data Science"
+author:
+  - name: Student 1 Name
+    affiliation: School of Mathematical and Statistical Sciences, University of Galway
+  - name: Student 2 Name
+    affiliation: School of Mathematical and Statistical Sciences, University of Galway
+format: galway-poster-typst
+poster:
+  logo: images/logo.png
+  # logo-width: 15cm             # optional: make the logo bigger/smaller
+  size: a1
+  fontsize: 24pt
+  column-gutter: 1.8cm
+  footer: "MSc Health Data Science - Interim report - February 2027"
+bibliography: references.bib
+csl: csl/vancouver.csl
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+library(gtsummary)
+library(flowchart)
+library(NHANES)
+source("R/poster-helpers.R")
+theme_set(theme_poster())
+
+# Analysis data set: one row per adult with complete data
+analysis <- NHANES |>
+  distinct(ID, .keep_all = TRUE) |>
+  filter(Age >= 20) |>
+  drop_na(Diabetes, BMI, PhysActive) |>
+  mutate(
+    BMI_group = cut(BMI, c(0, 25, 30, Inf), right = FALSE,
+                    labels = c("Under 25", "25 to 29.9", "30 or over")),
+    Age_group = cut(Age, c(20, 30, 40, 50, 60, 70, Inf), right = FALSE,
+                    labels = c("20s", "30s", "40s", "50s", "60s", "70+"))
+  )
+
+# Preliminary model (see Equation 1)
+model <- glm(Diabetes ~ Age + Gender + BMI + PhysActive,
+             family = binomial, data = analysis)
+
+performance <- analysis |>
+  mutate(p = predict(model, type = "response"),
+         y = as.integer(Diabetes == "Yes")) |>
+  summarise(
+    c_stat = (sum(rank(p)[y == 1]) - sum(y) * (sum(y) + 1) / 2) /
+             (sum(y) * sum(1 - y)),
+    brier = mean((p - y)^2)
+  )
+
+n_adults <- nrow(analysis)
+pct_diab <- round(100 * mean(analysis$Diabetes == "Yes"), 1)
+```
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+## Background
+
+Global diabetes prevalence has roughly doubled since 1980 [@ncdrisc2016]. Simple models built from routinely recorded measures could help target screening.
+
+## Aim
+
+To develop and internally validate a model predicting diabetes from age, sex, body mass index (BMI) and physical activity.
+
+## Data and methods
+
+We use NHANES 2009–2012 data[^nhanes] [@nhanes] and follow established steps for prediction modelling [@steyerberg2014].[^software]
+
+```{r}
+#| label: fig-flow
+#| fig-cap: "Selection of the analysis sample."
+#| fig-height: 6.5
+NHANES |>
+  as_fc(label = "NHANES 2009–2012 records") |>
+  fc_filter(!duplicated(ID), label = "Unique participants",
+            show_exc = TRUE, label_exc = "Repeated records") |>
+  fc_filter(Age >= 20, label = "Adults aged 20+",
+            show_exc = TRUE, label_exc = "Aged under 20") |>
+  fc_filter(!is.na(Diabetes) & !is.na(BMI) & !is.na(PhysActive),
+            label = "Analysis sample", show_exc = TRUE,
+            label_exc = "Missing data") |>
+  fc_split(Diabetes, label = c("No diabetes", "Diabetes")) |>
+  fc_poster() |>
+  fc_draw(big.mark = ",")
+```
+
+The planned model for person $i$, with $p_i = \Pr(\text{diabetes}_i)$, is
+
+$$
+\log\left(\frac{p_i}{1 - p_i}\right) = \beta_0 + \beta_1\,\text{Age}_i + \beta_2\,\text{Male}_i + \beta_3\,\text{BMI}_i + \beta_4\,\text{Active}_i
+$$ {#eq-model}
+
+with performance assessed by the C-statistic and the Brier score
+
+$$
+\text{Brier} = \frac{1}{n}\sum_{i=1}^{n}\left(\hat{p}_i - y_i\right)^2 .
+$$ {#eq-brier}
+
+:::
+
+::: {.column width="50%"}
+
+## Preliminary results
+
+Of `r scales::comma(n_adults)` adults, `r pct_diab`% reported diabetes (@tbl-desc). Prevalence rises steeply with age and BMI (@fig-prev).
+
+```{r}
+#| label: tbl-desc
+#| tbl-cap: "Characteristics of the analysis sample by diabetes status."
+analysis |>
+  select(Diabetes, Age, Gender, BMI, PhysActive) |>
+  tbl_summary(
+    by = Diabetes,
+    label = list(Gender ~ "Sex", PhysActive ~ "Physically active"),
+    statistic = all_continuous() ~ "{median} ({p25}, {p75})",
+    digits = all_continuous() ~ 1
+  ) |>
+  add_overall() |>
+  modify_spanning_header(c(stat_1, stat_2) ~ "**Diabetes**") |>
+  gt_poster()
+```
+
+```{r}
+#| label: fig-prev
+#| fig-cap: "Diabetes prevalence (with 95% CI) by age group and BMI."
+#| fig-height: 5.8
+analysis |>
+  group_by(Age_group, BMI_group) |>
+  summarise(n = n(), cases = sum(Diabetes == "Yes"), .groups = "drop") |>
+  mutate(
+    prev = cases / n,
+    se = sqrt(prev * (1 - prev) / n),
+    lower = pmax(prev - 1.96 * se, 0),
+    upper = prev + 1.96 * se
+  ) |>
+  ggplot(aes(x = Age_group, y = prev, colour = BMI_group, group = BMI_group)) +
+  geom_line(linewidth = 1.4, position = position_dodge(width = 0.4)) +
+  geom_pointrange(aes(ymin = lower, ymax = upper), linewidth = 1, size = 1,
+                  position = position_dodge(width = 0.4)) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_colour_galway() +
+  labs(x = "Age group", y = "Prevalence", colour = "BMI (kg/m²)")
+```
+
+The preliminary model (@eq-model) has an apparent C-statistic of `r sprintf("%.2f", performance$c_stat)` (@tbl-model).
+
+```{r}
+#| label: tbl-model
+#| tbl-cap: "Preliminary logistic regression model."
+model |>
+  tbl_regression(
+    exponentiate = TRUE,
+    label = list(Gender ~ "Sex", BMI ~ "BMI (per kg/m²)",
+                 Age ~ "Age (per year)", PhysActive ~ "Physically active")
+  ) |>
+  gt_poster()
+```
+
+:::
+
+::::
+
+:::: {.columns}
+
+::: {.column width="40%"}
+
+::: {.keybox title="Next steps"}
+1. Model non-linear age and BMI effects with splines.
+2. Bootstrap internal validation and calibration.
+3. Assess blood pressure and cholesterol as extra predictors.
+:::
+
+:::
+
+::: {.column width="60%"}
+
+### References
+
+::: {#refs}
+:::
+
+:::
+
+::::
+
+[^nhanes]: The `NHANES` R package data are resampled to mimic a simple random sample of the US population.
+[^software]: Analysis in R [@R] with the tidyverse [@tidyverse], gtsummary [@gtsummary], gt [@gt] and flowchart [@flowchart] packages.

@@ -1,0 +1,148 @@
+---
+# =============================================================================
+#  POSTER SETTINGS: change the text after each colon.
+#  Lines starting with # are comments and are ignored.
+# =============================================================================
+title: "Your project title goes here"
+subtitle: "Project - MSc Health Data Science"
+author:
+  - name: Student 1 Name
+    affiliation: School of Mathematical and Statistical Sciences, University of Galway
+  - name: Student 2 Name
+    affiliation: School of Mathematical and Statistical Sciences, University of Galway
+format: galway-poster-typst        # the University of Galway poster (do not change)
+poster:
+  logo: images/logo.png            # put the official logo file here
+  # logo-width: 15cm               # optional: make the logo bigger/smaller
+  size: a1                         # a0, a1, a2, a3 ...
+  landscape: false                 # true = landscape
+  fontsize: 24pt                   # body text (24pt suits A1; try 30pt for A0)
+  column-gutter: 1.8cm             # gap between columns
+  footer: "MSc Health Data Science · Interim report · Month Year"
+  # header-colour: maroon          # optional: maroon, deep, magenta, ocean, aqua, violet ...
+bibliography: references.bib       # your references (BibTeX file)
+csl: csl/vancouver.csl             # citation style: csl/vancouver.csl or csl/harvard.csl
+---
+
+<!-- =========================================================================
+  QUICK GUIDE (this comment is not printed)
+  ## Heading ................ section heading       ### Heading .... sub-heading
+  **bold**  *italic* ....... text formatting
+  [@key] ................... citation (key from references.bib)
+  ^[text] .................. footnote
+  $x^2$ .................... inline maths       $$ ... $$ {#eq-name} .. equation
+  @fig-name @tbl-name @eq-name ..... cross-references (labels must start fig-, tbl-, eq-)
+
+  COLUMNS: everything between :::: {.columns} and :::: is split into columns.
+  Each ::: {.column width="50%"} block is one column. Add a third block for
+  three columns; change the widths (e.g. 60% / 40%) for unequal columns.
+========================================================================== -->
+
+```{r}
+#| label: setup
+# Packages and helpers -------------------------------------------------------
+library(tidyverse)
+library(gtsummary)
+library(gt)
+library(flowchart)
+source("R/poster-helpers.R")    # Galway colours, theme_poster(), gt_poster(), fc_poster()
+theme_set(theme_poster())       # every ggplot uses the poster theme
+
+# Your data ------------------------------------------------------------------
+# Replace the example data (gtsummary::trial) with your own, e.g.
+# my_data <- read_csv("data/my_data.csv")
+my_data <- gtsummary::trial
+```
+
+:::: {.columns}
+
+::: {.column width="50%"}
+
+## Background
+
+*Replace with 2–3 sentences: what is the health problem and why does it matter?* Support key statements with a citation [@ncdrisc2016].
+
+## Aim
+
+*One sentence: what will your project do?*
+
+## Data and methods
+
+*Briefly describe the data source and analysis plan.*^[Footnotes like this one appear at the bottom of the poster.]
+
+```{r}
+#| label: fig-flow
+#| fig-cap: "Example flowchart built with the flowchart package."
+#| fig-height: 6
+my_data |>
+  as_fc(label = "Patients randomised") |>
+  fc_filter(!is.na(response), label = "Response recorded",
+            show_exc = TRUE, label_exc = "Missing response") |>
+  fc_split(trt) |>
+  fc_poster() |>
+  fc_draw(big.mark = ",")
+```
+
+An example equation, a linear model for outcome $y_i$:
+
+$$
+y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2)
+$$ {#eq-model}
+
+::: {.keybox title="Key message"}
+Use a highlight box like this for the one thing you want readers to remember.
+:::
+
+:::
+
+::: {.column width="50%"}
+
+## Preliminary results
+
+*Describe what you have found so far, referring to @tbl-summary and @fig-example.*
+
+```{r}
+#| label: tbl-summary
+#| tbl-cap: "Example gtsummary table of patient characteristics."
+my_data |>
+  select(trt, age, grade, response) |>
+  tbl_summary(by = trt, missing = "no") |>
+  add_overall() |>
+  gt_poster()
+```
+
+```{r}
+#| label: fig-example
+#| fig-cap: "Example ggplot: tumour marker by grade."
+#| fig-height: 5.5
+my_data |>
+  drop_na(marker) |>
+  ggplot(aes(x = grade, y = marker, fill = trt)) +
+  geom_boxplot(alpha = 0.85, outlier.shape = NA) +
+  scale_fill_galway() +
+  labs(x = "Tumour grade", y = "Marker level (ng/mL)", fill = NULL)
+```
+
+## Next steps
+
+```{r}
+#| label: tbl-plan
+#| tbl-cap: "Example gt table: planned timeline."
+tribble(
+  ~Task,                       ~Months,
+  "Finalise data cleaning",    "Jan",
+  "Fit and check models",      "Feb–Mar",
+  "Write final report",        "Apr–May"
+) |>
+  gt() |>
+  gt_poster()
+```
+
+### References
+
+::: {#refs}
+:::
+
+:::
+
+::::

@@ -1,0 +1,19 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# Quarto build files
+.quarto/
+*_files/
+*.typ
+!_extensions/**/*.typ
+*.knit.md
+
+# Rendered posters (remove these lines if you want to commit your PDF)
+# *.pdf
+.Rproj.user
+.httr-oauth
+.DS_Store
+.quarto
