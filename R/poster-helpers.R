@@ -83,15 +83,18 @@ gt_poster <- function(x, font_size = 20) {
 
 # ---- flowchart ---------------------------------------------------------------
 # Restyles a {flowchart} object in Galway colours, sized for the poster.
+# If boxes look crowded, try a smaller text_size, smaller padding, or a
+# taller figure (fig-height in the chunk options).
 # Put it just before fc_draw():
 #   data |> as_fc(label = "All records") |> fc_filter(...) |>
 #     fc_poster() |> fc_draw()
-fc_poster <- function(object, text_size = 18) {
+fc_poster <- function(object, text_size = 18, padding = 0.6) {
   object$fc <- object$fc |>
     dplyr::mutate(
       # move exclusion boxes further right so they do not overlap
       x = dplyr::if_else(type == "exclude", x + 0.15, x),
       text_fs = dplyr::if_else(type == "exclude", 0.85 * text_size, text_size),
+      text_padding = padding,  # space inside boxes (flowchart default is 1)
       text_color = dplyr::if_else(type == "exclude", galway_colours[["ash"]], "black"),
       bg_fill = dplyr::case_when(
         type == "init"    ~ "#f6e6ee",

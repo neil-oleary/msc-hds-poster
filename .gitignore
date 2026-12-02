@@ -11,9 +11,7 @@
 !_extensions/**/*.typ
 *.knit.md
 
-# Rendered posters (remove these lines if you want to commit your PDF)
-# *.pdf
-.Rproj.user
+# Local generated files
 .httr-oauth
 .DS_Store
 .quarto

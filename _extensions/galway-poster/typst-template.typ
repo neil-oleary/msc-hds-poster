@@ -42,6 +42,22 @@
   #body
 ]
 
+// ---- AI declaration (used by ::: {.ai-declaration} in the .qmd) -------------
+// Small text, placed at the bottom-left of the poster by poster.lua.
+#let aideclaration(title: [Declaration of generative AI use], width: 48%, body) = block(
+  width: width,
+  breakable: false,
+)[
+  #set text(size: 0.62em, fill: galway.ash)
+  #set par(leading: 0.45em, spacing: 0.55em, justify: false)
+  #set list(marker: [–], indent: 0.2em, body-indent: 0.4em, spacing: 0.35em)
+  #line(length: 100%, stroke: 0.06em + galway.sandstone)
+  #v(-0.3em)
+  #text(weight: "bold", fill: galway.deep)[#title]
+
+  #body
+]
+
 // ---- The poster layout ------------------------------------------------------
 #let poster(
   title: none,

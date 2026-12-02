@@ -13,7 +13,7 @@ author:
 format: galway-poster-typst        # the University of Galway poster (do not change)
 poster:
   logo: images/logo.png            # put the official logo file here
-  # logo-width: 15cm               # optional: make the logo bigger/smaller
+  logo-width: 10cm                 # optional: make the logo bigger/smaller
   size: a1                         # a0, a1, a2, a3 ...
   landscape: false                 # true = landscape
   fontsize: 24pt                   # body text (24pt suits A1; try 30pt for A0)
@@ -146,3 +146,12 @@ tribble(
 :::
 
 ::::
+
+<!-- AI DECLARATION: generate the text at https://panbibliotekar.github.io/gaidet-declaration
+     and paste it below. Here (outside the columns) it is printed in small text
+     at the bottom-left of the poster. Move it inside a ::: {.column} block to
+     print it at that point in the column instead.                           -->
+
+::: {.ai-declaration}
+*Paste your GAIDeT declaration here* [@gaidet2026]*: which tasks were delegated to which generative AI tool (name and version), and confirmation that you checked the outputs and take responsibility for the content.*
+:::

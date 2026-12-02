@@ -9,7 +9,7 @@ author:
 format: galway-poster-typst
 poster:
   logo: images/logo.png
-  # logo-width: 15cm             # optional: make the logo bigger/smaller
+  logo-width: 10cm               # optional: make the logo bigger/smaller
   size: a1
   fontsize: 24pt
   column-gutter: 1.8cm
@@ -174,6 +174,10 @@ model |>
 1. Model non-linear age and BMI effects with splines.
 2. Bootstrap internal validation and calibration.
 3. Assess blood pressure and cholesterol as extra predictors.
+:::
+
+::: {.ai-declaration}
+Generative AI was used under full human supervision for the following tasks, classified with the GAIDeT taxonomy [@gaidet2026]: code generation and code optimization (R analysis and poster template); proofreading and editing. Tool: Claude Opus 5.5 (Anthropic). All outputs were checked and revised by the authors, who take full responsibility for the content of this poster. AI tools are not authors.
 :::
 
 :::

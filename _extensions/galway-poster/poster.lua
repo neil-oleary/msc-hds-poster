@@ -23,6 +23,14 @@
        Text here
        :::
      Optional colour="aqua" (any University of Galway palette name).
+
+  3. AI declaration
+       ::: {.ai-declaration}
+       Paste the declaration text here.
+       :::
+     Small text. Inside a ::: {.column} it is printed where it is written;
+     outside the columns it floats to the bottom-left of the poster.
+     Optional: width="60%", title="...".
 ]]
 
 local default_gutter = "1.8cm"
@@ -81,7 +89,53 @@ local function keybox(el)
   return out
 end
 
+-- AI declaration -------------------------------------------------------------
+local function decl_args(el)
+  local args = { "width: " .. (el.attributes["width"] or "100%") }
+  if el.attributes["title"] then
+    table.insert(args, "title: [" .. el.attributes["title"] .. "]")
+  end
+  return args
+end
+
+-- Inside a column: print the declaration where it is written.
+local function ai_declaration_inline(el)
+  local out = pandoc.List({ typst("#aideclaration(" .. table.concat(decl_args(el), ", ") .. ")[") })
+  out:extend(el.content)
+  out:insert(typst("]"))
+  return out
+end
+
+-- Outside the columns: move it to the end of the document as a Typst float
+-- pinned to the bottom-left of the page (default width 48%).
+local function ai_declaration_float(doc)
+  local keep, found = pandoc.Blocks({}), pandoc.List()
+  for _, blk in ipairs(doc.blocks) do
+    if blk.t == "Div" and blk.classes:includes("ai-declaration") then
+      found:insert(blk)
+    else
+      keep:insert(blk)
+    end
+  end
+  for _, el in ipairs(found) do
+    if not el.attributes["width"] then el.attributes["width"] = "48%" end
+    keep:insert(typst(
+      "#place(bottom + left, float: true, clearance: 1.2em, aideclaration(" ..
+      table.concat(decl_args(el), ", ") .. ")["))
+    keep:extend(el.content)
+    keep:insert(typst("])"))
+  end
+  doc.blocks = keep
+  return doc
+end
+
 return {
+  {
+    Pandoc = function(doc)
+      if not quarto.doc.is_format("typst") then return nil end
+      return ai_declaration_float(doc)
+    end
+  },
   {
     Meta = function(meta)
       if meta.poster and meta.poster["column-gutter"] then
@@ -94,6 +148,7 @@ return {
       if not quarto.doc.is_format("typst") then return nil end
       if el.classes:includes("columns") then return columns(el) end
       if el.classes:includes("keybox") then return keybox(el) end
+      if el.classes:includes("ai-declaration") then return ai_declaration_inline(el) end
       -- Reference list: smaller text so it fits on the poster
       if el.identifier == "refs" then
         return { typst("#[#set text(size: 0.5em); #set par(spacing: 0.4em)"), el, typst("]") }
